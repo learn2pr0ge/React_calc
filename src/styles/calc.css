@@ -53,8 +53,18 @@
     background: #ffc107;
 }
 
+.button.power {
+    background: #9c27b0;
+    color: white;
+}
+
 .button.equal {
     grid-column: span 2;
     background: #4caf50;
     color: white;
+}
+
+.error {
+    color: #d32f2f;
+    font-weight: bold;
 }
