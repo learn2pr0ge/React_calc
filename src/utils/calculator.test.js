@@ -118,6 +118,57 @@ describe('Calculator - Order of Operations', () => {
   });
 });
 
+describe('Calculator - Factorial', () => {
+  test('5! = 120', () => {
+    expect(calculate('5!')).toBe(120);
+  });
+
+  test('0! = 1', () => {
+    expect(calculate('0!')).toBe(1);
+  });
+
+  test('1! = 1', () => {
+    expect(calculate('1!')).toBe(1);
+  });
+
+  test('10! = 3628800', () => {
+    expect(calculate('10!')).toBe(3628800);
+  });
+
+  test('factorial of negative number throws error', () => {
+    expect(() => calculate('(-3)!')).toThrow('Factorial of negative number');
+  });
+
+  test('factorial of non-integer throws error', () => {
+    expect(() => calculate('2.5!')).toThrow('Factorial of non-integer');
+  });
+
+  test('factorial argument too large throws error', () => {
+    expect(() => calculate('171!')).toThrow('Factorial argument too large');
+  });
+
+  test('factorial has higher priority than multiplication: 2*3! = 12', () => {
+    expect(calculate('2*3!')).toBe(12);
+  });
+
+  test('factorial has higher priority than addition: 3!+2 = 8', () => {
+    expect(calculate('3!+2')).toBe(8);
+  });
+
+  test('factorial with parentheses: (2+3)! = 120', () => {
+    expect(calculate('(2+3)!')).toBe(120);
+  });
+
+  test('double factorial: 3!! = 720 (i.e. (3!)! = 6! = 720)', () => {
+    expect(calculate('3!!')).toBe(720);
+  });
+
+  test('170! computes without overflow', () => {
+    expect(calculate('170!')).toBeGreaterThan(0);
+    expect(isFinite(calculate('170!'))).toBe(true);
+  });
+});
+
 describe('Calculator - Security', () => {
   test('multiple decimal points throws error', () => {
     expect(() => calculate('1.2.3+4')).toThrow('multiple decimal points');
@@ -139,5 +190,106 @@ describe('Calculator - Security', () => {
 
   test('backtick injection is blocked', () => {
     expect(() => calculate('`test`')).toThrow('Invalid character');
+  });
+});
+
+describe('Calculator - Security Regression (negative zero)', () => {
+  test('0 * -1 returns positive 0, not -0', () => {
+    const result = calculate('0*-1');
+    expect(result).toBe(0);
+    expect(Object.is(result, -0)).toBe(false);
+  });
+
+  test('-1 * 0 returns positive 0, not -0', () => {
+    const result = calculate('-1*0');
+    expect(result).toBe(0);
+    expect(Object.is(result, -0)).toBe(false);
+  });
+
+  test('-0 / 1 returns positive 0, not -0', () => {
+    const result = calculate('-0/1');
+    expect(result).toBe(0);
+    expect(Object.is(result, -0)).toBe(false);
+  });
+
+  test('0 - 0 returns positive 0', () => {
+    const result = calculate('0-0');
+    expect(result).toBe(0);
+    expect(Object.is(result, -0)).toBe(false);
+  });
+});
+
+describe('Calculator - Security Regression (intermediate overflow)', () => {
+  test('multiplication overflow throws Result overflow', () => {
+    const huge = '9'.repeat(309);
+    expect(() => calculate(huge + '*2')).toThrow('Result overflow');
+  });
+
+  test('addition overflow throws Result overflow', () => {
+    const huge = '9'.repeat(309);
+    expect(() => calculate(huge + '+' + huge)).toThrow();
+  });
+
+  test('exponent overflow throws Result overflow', () => {
+    expect(() => calculate('999**999')).toThrow('Result overflow');
+  });
+
+  test('(-1)**0.5 produces NaN and throws Result overflow', () => {
+    expect(() => calculate('(-1)**0.5')).toThrow('Result overflow');
+  });
+});
+
+describe('Calculator - Security Regression (lone dot rejection)', () => {
+  test('lone dot throws error', () => {
+    expect(() => calculate('.')).toThrow('no digits');
+  });
+
+  test('dot-only in addition throws error', () => {
+    expect(() => calculate('.+1')).toThrow('no digits');
+  });
+
+  test('valid decimal .5 still works', () => {
+    expect(calculate('.5+.5')).toBe(1);
+  });
+
+  test('trailing dot 5. still works', () => {
+    expect(calculate('5.')).toBe(5);
+  });
+});
+
+describe('Calculator - Security Regression (error message sanitization)', () => {
+  test('error for script tag does not reflect user input', () => {
+    try {
+      calculate('<script>');
+      fail('Should have thrown');
+    } catch (e) {
+      expect(e.message).toBe('Invalid character in expression');
+      expect(e.message).not.toContain('<');
+      expect(e.message).not.toContain('script');
+    }
+  });
+
+  test('error for special chars does not reflect user input', () => {
+    try {
+      calculate('${alert(1)}');
+      fail('Should have thrown');
+    } catch (e) {
+      expect(e.message).toBe('Invalid character in expression');
+      expect(e.message).not.toContain('$');
+      expect(e.message).not.toContain('{');
+      expect(e.message).not.toContain('}');
+    }
+  });
+
+  test('error message is a fixed string, not dynamic', () => {
+    const inputs = ['@', '#', '&', '|', '\\', '"', "'", '`', '~'];
+    for (const input of inputs) {
+      try {
+        calculate(input);
+        fail('Should have thrown for: ' + input);
+      } catch (e) {
+        expect(e.message).toBe('Invalid character in expression');
+      }
+    }
   });
 });

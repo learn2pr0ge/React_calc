@@ -38,8 +38,8 @@ function Calc() {
                 <div className="buttons">
                     <button className="button" id="clear" onClick={handleClear}>C</button>
                     <button className="button power" id="**" onClick={handleClick}>^</button>
+                    <button className="button factorial" id="!" onClick={handleClick}>n!</button>
                     <button className="button" id="(" onClick={handleClick}>(</button>
-                    <button className="button" id=")" onClick={handleClick}>)</button>
 
                     <button className="button" id="7" onClick={handleClick}>7</button>
                     <button className="button" id="8" onClick={handleClick}>8</button>
@@ -58,6 +58,7 @@ function Calc() {
 
                     <button className="button operator" id="+" onClick={handleClick}>+</button>
                     <button className="button" id="0" onClick={handleClick}>0</button>
+                    <button className="button" id=")" onClick={handleClick}>)</button>
                     <button className="button equal" id="equal" onClick={handleEqual}>=</button>
                 </div>
             </div>

@@ -58,8 +58,12 @@
     color: white;
 }
 
+.button.factorial {
+    background: #e65100;
+    color: white;
+}
+
 .button.equal {
-    grid-column: span 2;
     background: #4caf50;
     color: white;
 }

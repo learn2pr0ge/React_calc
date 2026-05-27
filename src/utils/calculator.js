@@ -20,15 +20,21 @@ function tokenize(expression) {
     if (/[0-9.]/.test(ch)) {
       let num = '';
       let hasDot = false;
+      let hasDigit = false;
       while (i < str.length && /[0-9.]/.test(str[i])) {
         if (str[i] === '.') {
           if (hasDot) {
             throw new Error('Invalid number: multiple decimal points');
           }
           hasDot = true;
+        } else {
+          hasDigit = true;
         }
         num += str[i];
         i++;
+      }
+      if (!hasDigit) {
+        throw new Error('Invalid number: no digits');
       }
       tokens.push({ type: 'number', value: parseFloat(num) });
     } else if (ch === '+' || ch === '-') {
@@ -38,6 +44,7 @@ function tokenize(expression) {
       if (isUnary) {
         let num = ch;
         let hasDot = false;
+        let hasDigit = false;
         i++;
         while (i < str.length && /[0-9.]/.test(str[i])) {
           if (str[i] === '.') {
@@ -45,12 +52,17 @@ function tokenize(expression) {
               throw new Error('Invalid number: multiple decimal points');
             }
             hasDot = true;
+          } else {
+            hasDigit = true;
           }
           num += str[i];
           i++;
         }
         if (num === '-' || num === '+') {
           throw new Error('Invalid expression: unary operator without operand');
+        }
+        if (!hasDigit) {
+          throw new Error('Invalid number: no digits');
         }
         tokens.push({ type: 'number', value: parseFloat(num) });
       } else {
@@ -65,6 +77,9 @@ function tokenize(expression) {
         tokens.push({ type: 'operator', value: ch });
         i++;
       }
+    } else if (ch === '!') {
+      tokens.push({ type: 'factorial', value: '!' });
+      i++;
     } else if (ch === '(') {
       tokens.push({ type: 'lparen', value: '(' });
       i++;
@@ -72,7 +87,7 @@ function tokenize(expression) {
       tokens.push({ type: 'rparen', value: ')' });
       i++;
     } else {
-      throw new Error(`Invalid character: ${ch}`);
+      throw new Error('Invalid character in expression');
     }
   }
 
@@ -111,13 +126,22 @@ function parse(tokens) {
   }
 
   function parsePower() {
-    let base = parseUnary();
+    let base = parsePostfix();
     if (peek() && peek().type === 'operator' && peek().value === '**') {
       consume();
       const exponent = parsePower();
       return { type: 'binary', operator: '**', left: base, right: exponent };
     }
     return base;
+  }
+
+  function parsePostfix() {
+    let node = parseUnary();
+    while (peek() && peek().type === 'factorial') {
+      consume();
+      node = { type: 'unary', operator: '!', operand: node };
+    }
+    return node;
   }
 
   function parseUnary() {
@@ -143,9 +167,44 @@ function parse(tokens) {
   return ast;
 }
 
+function factorial(n) {
+  if (n < 0) {
+    throw new Error('Factorial of negative number');
+  }
+  if (!Number.isInteger(n)) {
+    throw new Error('Factorial of non-integer');
+  }
+  if (n > 170) {
+    throw new Error('Factorial argument too large');
+  }
+  let result = 1;
+  for (let i = 2; i <= n; i++) {
+    result *= i;
+  }
+  return result;
+}
+
+function safeResult(value) {
+  if (typeof value !== 'number' || !isFinite(value)) {
+    throw new Error('Result overflow');
+  }
+  if (Object.is(value, -0)) {
+    return 0;
+  }
+  return value;
+}
+
 function evaluate(ast) {
   if (ast.type === 'number') {
     return ast.value;
+  }
+
+  if (ast.type === 'unary') {
+    const operand = evaluate(ast.operand);
+    if (ast.operator === '!') {
+      return factorial(operand);
+    }
+    throw new Error('Unknown unary operator');
   }
 
   if (ast.type === 'binary') {
@@ -154,16 +213,16 @@ function evaluate(ast) {
 
     switch (ast.operator) {
       case '+':
-        return left + right;
+        return safeResult(left + right);
       case '-':
-        return left - right;
+        return safeResult(left - right);
       case '*':
-        return left * right;
+        return safeResult(left * right);
       case '/':
         if (right === 0) {
           throw new Error('Division by zero');
         }
-        return left / right;
+        return safeResult(left / right);
       case '**':
         if (left === 0 && right < 0) {
           throw new Error('Cannot raise zero to a negative power');
@@ -171,13 +230,9 @@ function evaluate(ast) {
         if (Math.abs(right) > 1000) {
           throw new Error('Exponent too large');
         }
-        const result = Math.pow(left, right);
-        if (!isFinite(result)) {
-          throw new Error('Result overflow');
-        }
-        return result;
+        return safeResult(Math.pow(left, right));
       default:
-        throw new Error(`Unknown operator: ${ast.operator}`);
+        throw new Error('Unknown operator');
     }
   }
 
