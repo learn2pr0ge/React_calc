@@ -89,6 +89,26 @@ describe('Calc Component', () => {
     expect(display).toHaveTextContent('20');
   });
 
+  test('handles factorial: 5! = 120', () => {
+    const { container } = render(<Calc />);
+    fireEvent.click(screen.getByText('5', { selector: 'button' }));
+    fireEvent.click(screen.getByText('n!', { selector: 'button' }));
+    fireEvent.click(screen.getByText('=', { selector: 'button' }));
+    const display = container.querySelector('.display');
+    expect(display).toHaveTextContent('120');
+  });
+
+  test('factorial of negative shows error', () => {
+    const { container } = render(<Calc />);
+    fireEvent.click(screen.getByText('(', { selector: 'button' }));
+    fireEvent.click(screen.getByText('-', { selector: 'button' }));
+    fireEvent.click(screen.getByText('3', { selector: 'button' }));
+    fireEvent.click(screen.getByText(')', { selector: 'button' }));
+    fireEvent.click(screen.getByText('n!', { selector: 'button' }));
+    fireEvent.click(screen.getByText('=', { selector: 'button' }));
+    expect(screen.getByText('Factorial of negative number')).toBeInTheDocument();
+  });
+
   test('handles chained operations', () => {
     const { container } = render(<Calc />);
     fireEvent.click(screen.getByText('1', { selector: 'button' }));
