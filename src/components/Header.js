@@ -1,6 +1,10 @@
 import * as React from 'react';
 import "../styles/header.css"
 
+/**
+ * Компонент заголовка приложения
+ * @returns {JSX.Element}
+ */
 function Header() {
     return (
         <div className="header">

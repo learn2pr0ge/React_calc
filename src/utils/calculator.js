@@ -1,6 +1,71 @@
+/**
+ * @typedef {Object} NumberToken
+ * @property {'number'} type
+ * @property {number} value
+ */
+
+/**
+ * @typedef {Object} OperatorToken
+ * @property {'operator'} type
+ * @property {'+' | '-' | '*' | '/' | '**'} value
+ */
+
+/**
+ * @typedef {Object} FactorialToken
+ * @property {'factorial'} type
+ * @property {'!'} value
+ */
+
+/**
+ * @typedef {Object} LParenToken
+ * @property {'lparen'} type
+ * @property {'('} value
+ */
+
+/**
+ * @typedef {Object} RParenToken
+ * @property {'rparen'} type
+ * @property {')'} value
+ */
+
+/**
+ * @typedef {NumberToken | OperatorToken | FactorialToken | LParenToken | RParenToken} Token
+ */
+
+/**
+ * @typedef {Object} NumberNode
+ * @property {'number'} type
+ * @property {number} value
+ */
+
+/**
+ * @typedef {Object} BinaryNode
+ * @property {'binary'} type
+ * @property {'+' | '-' | '*' | '/' | '**'} operator
+ * @property {ASTNode} left
+ * @property {ASTNode} right
+ */
+
+/**
+ * @typedef {Object} UnaryNode
+ * @property {'unary'} type
+ * @property {'!'} operator
+ * @property {ASTNode} operand
+ */
+
+/**
+ * @typedef {NumberNode | BinaryNode | UnaryNode} ASTNode
+ */
+
 const MAX_EXPRESSION_LENGTH = 500;
 const MAX_TOKENS = 200;
 
+/**
+ * Разбирает строку выражения на токены
+ * @param {string} expression - Математическое выражение
+ * @returns {Token[]} Массив токенов
+ * @throws {Error} Если выражение слишком длинное, сложное или содержит недопустимые символы
+ */
 function tokenize(expression) {
   if (expression.length > MAX_EXPRESSION_LENGTH) {
     throw new Error('Expression too long');
@@ -94,6 +159,12 @@ function tokenize(expression) {
   return tokens;
 }
 
+/**
+ * Строит AST из токенов с учётом приоритетов операций
+ * @param {Token[]} tokens - Массив токенов
+ * @returns {ASTNode} Абстрактное синтаксическое дерево
+ * @throws {Error} Если токены некорректны
+ */
 function parse(tokens) {
   let pos = 0;
 
@@ -167,6 +238,12 @@ function parse(tokens) {
   return ast;
 }
 
+/**
+ * Вычисляет факториал числа
+ * @param {number} n - Неотрицательное целое число
+ * @returns {number} Факториал n
+ * @throws {Error} Если n отрицательное, не целое или больше 170
+ */
 function factorial(n) {
   if (n < 0) {
     throw new Error('Factorial of negative number');
@@ -184,6 +261,12 @@ function factorial(n) {
   return result;
 }
 
+/**
+ * Проверяет результат на переполнение, NaN и -0
+ * @param {number} value - Числовое значение
+ * @returns {number} Безопасное значение (0 вместо -0)
+ * @throws {Error} Если значение не является конечным числом
+ */
 function safeResult(value) {
   if (typeof value !== 'number' || !isFinite(value)) {
     throw new Error('Result overflow');
@@ -194,6 +277,12 @@ function safeResult(value) {
   return value;
 }
 
+/**
+ * Вычисляет результат по AST
+ * @param {ASTNode} ast - Абстрактное синтаксическое дерево
+ * @returns {number} Результат вычисления
+ * @throws {Error} При делении на ноль, переполнении или неизвестном операторе
+ */
 function evaluate(ast) {
   if (ast.type === 'number') {
     return ast.value;
@@ -239,6 +328,12 @@ function evaluate(ast) {
   throw new Error('Unknown AST node type');
 }
 
+/**
+ * Главная функция — объединяет tokenize → parse → evaluate
+ * @param {string} expression - Математическое выражение
+ * @returns {number} Результат вычисления
+ * @throws {Error} При пустом выражении, недопустимых символах, делении на ноль и т.д.
+ */
 function calculate(expression) {
   if (!expression || expression.trim() === '') {
     throw new Error('Empty expression');
